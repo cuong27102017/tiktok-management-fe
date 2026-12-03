@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   flexRender,
   getCoreRowModel,
@@ -41,6 +41,7 @@ export function DataTable<TData, TValue>({
     columns,
     state: { sorting },
     onSortingChange: setSorting,
+    autoResetPageIndex: false,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -48,6 +49,17 @@ export function DataTable<TData, TValue>({
       pagination: { pageSize },
     },
   });
+
+  const pageCount = table.getPageCount();
+  const pageIndex = table.getState().pagination.pageIndex;
+
+  useEffect(() => {
+    if (pageCount > 0 && pageIndex >= pageCount) {
+      table.setPageIndex(pageCount - 1);
+    } else if (pageCount === 0 && pageIndex !== 0) {
+      table.setPageIndex(0);
+    }
+  }, [pageCount, pageIndex, table]);
 
   return (
     <div className="space-y-3">

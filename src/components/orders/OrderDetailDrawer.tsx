@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   BookOpen,
-  Calculator,
   ClipboardList,
   ShieldAlert,
   Wrench,
@@ -260,72 +259,7 @@ export function OrderDetailDrawer({ orderId, onClose }: OrderDetailDrawerProps) 
                 </div>
               </div>
 
-              {/* 2. Formula Breakdown */}
-              <div className="space-y-2.5">
-                <h4 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-                  <Calculator className="h-4 w-4 text-slate-500" />
-                  Chi tiết công thức tính Lãi / Lỗ
-                </h4>
-                <div className="divide-y rounded-lg border bg-white text-sm">
-                  <div className="flex items-center justify-between px-4 py-2.5">
-                    <span className="text-slate-600">Doanh thu đơn hàng (R_order)</span>
-                    <span className="font-semibold tabular-nums text-slate-900">
-                      {formatVnd(order.total_revenue)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between px-4 py-2.5">
-                    <span className="text-slate-600">(-) Giá vốn hàng bán (C_order)</span>
-                    <span className="tabular-nums text-slate-800">
-                      -{formatVnd(order.total_cogs)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between px-4 py-2.5">
-                    <span className="text-slate-600">(-) Hoa hồng sàn (F_comm)</span>
-                    <span className="tabular-nums text-slate-800">
-                      -{formatVnd(order.commission_fee)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between px-4 py-2.5">
-                    <span className="text-slate-600">
-                      (-) Phí giao dịch (F_trans · {formatPercent(order.transaction_fee_rate_snap)})
-                    </span>
-                    <span className="tabular-nums text-slate-800">
-                      -{formatVnd(order.transaction_fee)}
-                    </span>
-                  </div>
-                  <div className="px-4 py-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-600">(-) Tổng phí cố định & CT khác (F_fixed)</span>
-                      <span className="tabular-nums text-slate-800">
-                        -{formatVnd(order.fixed_fees)}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground">
-                      <span>Xử lý: {formatVnd(order.processing_fee_snap)}</span>
-                      <span>Đóng gói: {formatVnd(order.packaging_fee_snap)}</span>
-                      <span>CT khác: {formatVnd(order.other_program_fee_snap)}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between px-4 py-2.5">
-                    <span className="text-slate-600">(-) Phí vận chuyển hoàn hàng</span>
-                    <span className="tabular-nums text-rose-700">
-                      -{formatVnd(order.return_shipping_cost)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between bg-slate-50 px-4 py-3">
-                    <span className="font-semibold text-slate-900">Lợi nhuận ròng (P_order)</span>
-                    <span
-                      className={`text-base font-bold tabular-nums ${
-                        order.net_profit < 0 ? 'text-rose-600' : 'text-emerald-700'
-                      }`}
-                    >
-                      {formatVnd(order.net_profit)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Financial Ledger History */}
+              {/* 2. Financial Ledger History */}
               <div className="space-y-2.5">
                 <h4 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                   <BookOpen className="h-4 w-4 text-slate-500" />

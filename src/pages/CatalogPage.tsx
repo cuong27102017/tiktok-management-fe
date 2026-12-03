@@ -1,13 +1,16 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
   AlertTriangle,
+  Check,
   Edit3,
   FolderPlus,
   History,
+  Loader2,
   Pencil,
   Search,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { catalogApi } from '@/api/endpoints';
@@ -42,6 +45,146 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+
+interface InlineCogsCellProps {
+  sku: Sku;
+  onSave: (skuId: string, cogsAmount: number) => Promise<unknown>;
+}
+
+function InlineCogsCell({ sku, onSave }: InlineCogsCellProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(String(sku.current_cogs));
+  const [isSaving, setIsSaving] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isEditing) {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    }
+  }, [isEditing]);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(String(sku.current_cogs));
+    }
+  }, [sku.current_cogs, isEditing]);
+
+  function startEditing() {
+    setDraft(String(sku.current_cogs));
+    setIsEditing(true);
+  }
+
+  function cancelEditing() {
+    setDraft(String(sku.current_cogs));
+    setIsEditing(false);
+  }
+
+  async function commitEdit() {
+    if (isSaving) return;
+    const trimmed = draft.trim();
+    const parsed = Number(trimmed);
+    if (trimmed === '' || Number.isNaN(parsed) || parsed < 0) {
+      toast.error('Giá vốn phải là số lớn hơn hoặc bằng 0');
+      return;
+    }
+    const nextValue = Math.round(parsed);
+    if (nextValue === sku.current_cogs) {
+      setIsEditing(false);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await onSave(sku.id, nextValue);
+      setIsEditing(false);
+    } catch {
+      // Error toast is already handled by mutation onError
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void commitEdit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelEditing();
+    }
+  }
+
+  if (isEditing) {
+    return (
+      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <Input
+          ref={inputRef}
+          type="number"
+          min="0"
+          step="500"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={isSaving}
+          aria-label={`Giá vốn cho ${sku.seller_sku}`}
+          className="h-8 w-[120px] px-2 text-right text-sm tabular-nums"
+        />
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="h-7 w-7 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
+          onClick={() => void commitEdit()}
+          disabled={isSaving}
+          title="Lưu (Enter)"
+        >
+          {isSaving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Check className="h-4 w-4" />
+          )}
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="h-7 w-7 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+          onClick={cancelEditing}
+          disabled={isSaving}
+          title="Hủy (Esc)"
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+    );
+  }
+
+  const isZero = sku.current_cogs === 0;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        startEditing();
+      }}
+      title="Nhấn để sửa giá vốn trực tiếp"
+      className="group -mx-2 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left transition-colors hover:bg-slate-100"
+    >
+      {isZero ? (
+        <Badge variant="warning">
+          <AlertTriangle className="h-3 w-3" />
+          Giá vốn = 0đ
+        </Badge>
+      ) : (
+        <span className="font-semibold tabular-nums text-slate-900">
+          {formatVnd(sku.current_cogs)}
+        </span>
+      )}
+      <Pencil className="h-3 w-3 text-slate-400 opacity-0 transition-opacity group-hover:opacity-100" />
+    </button>
+  );
+}
 
 export function CatalogPage() {
   const queryClient = useQueryClient();
@@ -193,6 +336,13 @@ export function CatalogPage() {
     setCatDialogOpen(true);
   }
 
+  const { mutateAsync: updateCogsAsync } = updateCogsMutation;
+
+  const handleInlineCogsSave = useCallback(
+    (skuId: string, cogsAmount: number) => updateCogsAsync({ skuId, cogsAmount }),
+    [updateCogsAsync],
+  );
+
   const columns: ColumnDef<Sku>[] = useMemo(
     () => [
       {
@@ -290,24 +440,9 @@ export function CatalogPage() {
       {
         accessorKey: 'current_cogs',
         header: 'Giá vốn (COGS)',
-        cell: ({ row }) => {
-          const sku = row.original;
-          const isZero = sku.current_cogs === 0;
-          return (
-            <div className="flex items-center gap-2">
-              {isZero ? (
-                <Badge variant="warning">
-                  <AlertTriangle className="h-3 w-3" />
-                  Giá vốn = 0đ
-                </Badge>
-              ) : (
-                <span className="font-semibold tabular-nums text-slate-900">
-                  {formatVnd(sku.current_cogs)}
-                </span>
-              )}
-            </div>
-          );
-        },
+        cell: ({ row }) => (
+          <InlineCogsCell sku={row.original} onSave={handleInlineCogsSave} />
+        ),
       },
       {
         id: 'actions',
@@ -334,7 +469,7 @@ export function CatalogPage() {
         },
       },
     ],
-    [categories, updateCatMutation],
+    [categories, updateCatMutation, handleInlineCogsSave],
   );
 
   return (

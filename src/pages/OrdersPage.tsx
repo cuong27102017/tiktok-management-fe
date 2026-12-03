@@ -129,10 +129,12 @@ export function OrdersPage() {
         id: 'total_fees',
         header: 'Tổng phí',
         accessorFn: (row) =>
+          row.total_fees ??
           row.commission_fee + row.transaction_fee + row.fixed_fees + row.return_shipping_cost,
         cell: ({ row }) => {
           const o = row.original;
           const totalFees =
+            o.total_fees ??
             o.commission_fee + o.transaction_fee + o.fixed_fees + o.return_shipping_cost;
           return <div className="tabular-nums text-slate-700">{formatVnd(totalFees)}</div>;
         },
@@ -194,8 +196,8 @@ export function OrdersPage() {
       </div>
 
       {/* Filter bar */}
-      <div className="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative lg:col-span-2">
+      <div className="grid grid-cols-1 gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="relative min-w-0 sm:col-span-2 lg:col-span-4">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <Input
             value={search}
@@ -205,44 +207,55 @@ export function OrdersPage() {
           />
         </div>
 
-        <Select value={status} onValueChange={(v) => setStatus(v as OrderStatus | 'ALL')}>
-          <SelectTrigger>
-            <SelectValue placeholder="Trạng thái" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
-            <SelectItem value="SHIPPING">Đang giao (SHIPPING)</SelectItem>
-            <SelectItem value="COMPLETED">Hoàn tất (COMPLETED)</SelectItem>
-            <SelectItem value="RETURNED">Hoàn hàng (RETURNED)</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="min-w-0 lg:col-span-2">
+          <Select value={status} onValueChange={(v) => setStatus(v as OrderStatus | 'ALL')}>
+            <SelectTrigger>
+              <SelectValue placeholder="Trạng thái" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Tất cả trạng thái</SelectItem>
+              <SelectItem value="SHIPPING">Đang giao (SHIPPING)</SelectItem>
+              <SelectItem value="COMPLETED">Hoàn tất (COMPLETED)</SelectItem>
+              <SelectItem value="RETURNED">Hoàn hàng (RETURNED)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-        <Select value={skuId} onValueChange={setSkuId}>
-          <SelectTrigger>
-            <SelectValue placeholder="Lọc theo SKU" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">Tất cả SKU</SelectItem>
-            {skus.map((sku) => (
-              <SelectItem key={sku.id} value={sku.id}>
-                {sku.seller_sku}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="min-w-0 lg:col-span-2">
+          <Select value={skuId} onValueChange={setSkuId}>
+            <SelectTrigger>
+              <SelectValue placeholder="Lọc theo SKU" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Tất cả SKU</SelectItem>
+              {skus.map((sku) => (
+                <SelectItem key={sku.id} value={sku.id}>
+                  {sku.seller_sku}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-        <div className="flex items-center gap-2">
+        <div className="min-w-0 lg:col-span-2">
           <Input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             title="Từ ngày"
+            aria-label="Từ ngày"
+            className="w-full min-w-0"
           />
+        </div>
+
+        <div className="min-w-0 lg:col-span-2">
           <Input
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
             title="Đến ngày"
+            aria-label="Đến ngày"
+            className="w-full min-w-0"
           />
         </div>
       </div>

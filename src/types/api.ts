@@ -237,10 +237,12 @@ export interface OrderSummary {
   sku_codes: string[];
   category_ids: string[];
   total_revenue: number;
+  gross_amount?: number | null;
   total_cogs: number;
   commission_fee: number;
   transaction_fee: number;
   fixed_fees: number;
+  total_fees?: number;
   return_shipping_cost: number;
   net_profit: number;
   has_zero_cogs: boolean;

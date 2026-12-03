@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   BarChart3,
-  Coins,
   Gem,
   KeyRound,
   LogOut,
@@ -20,7 +19,6 @@ const navItems = [
   { to: '/', label: 'Tổng quan', icon: BarChart3, end: true },
   { to: '/orders', label: 'Đơn hàng', icon: ShoppingBag },
   { to: '/catalog', label: 'Sản phẩm & SKU', icon: Package },
-  { to: '/settings/fees', label: 'Cấu hình Phí sàn', icon: Coins },
   { to: '/settings/api-tokens', label: 'API Token Extension', icon: KeyRound },
 ];
 

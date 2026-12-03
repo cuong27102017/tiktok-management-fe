@@ -9,7 +9,6 @@ import { LoginPage } from '@/pages/LoginPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { OrdersPage } from '@/pages/OrdersPage';
 import { CatalogPage } from '@/pages/CatalogPage';
-import { FeeSettingsPage } from '@/pages/FeeSettingsPage';
 import { ApiTokensPage } from '@/pages/ApiTokensPage';
 
 const queryClient = new QueryClient({
@@ -36,7 +35,6 @@ export function App() {
                   <Route path="/" element={<DashboardPage />} />
                   <Route path="/orders" element={<OrdersPage />} />
                   <Route path="/catalog" element={<CatalogPage />} />
-                  <Route path="/settings/fees" element={<FeeSettingsPage />} />
                   <Route path="/settings/api-tokens" element={<ApiTokensPage />} />
                 </Route>
               </Route>
