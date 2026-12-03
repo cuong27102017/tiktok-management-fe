@@ -14,6 +14,8 @@ import type {
   OrderOverrideRequest,
   OrdersQueryParams,
   OrderSummary,
+  PaginatedResponse,
+  PaginationMeta,
   Product,
   RefreshResponse,
   Sku,
@@ -215,7 +217,7 @@ function normalizeOrderDetail(raw: Record<string, unknown>): OrderDetail {
 }
 
 export const ordersApi = {
-  list: (params?: OrdersQueryParams) =>
+  list: (params?: OrdersQueryParams): Promise<PaginatedResponse<OrderSummary>> =>
     apiClient
       .get('/api/v1/orders', {
         params: {
@@ -224,9 +226,27 @@ export const ordersApi = {
           end_date: params?.end_date || undefined,
           sku_id: params?.sku_id && params?.sku_id !== 'ALL' ? params.sku_id : undefined,
           search: params?.search || undefined,
+          page: params?.page,
+          limit: params?.limit,
         },
       })
-      .then((r) => unwrapList<Record<string, unknown>>(r.data).map(normalizeOrderSummary)),
+      .then((r) => {
+        const items = unwrapList<Record<string, unknown>>(r.data).map(normalizeOrderSummary);
+        const rawMeta =
+          r.data && typeof r.data === 'object' && 'meta' in r.data
+            ? (r.data.meta as Partial<PaginationMeta>)
+            : undefined;
+        const limit = Number(rawMeta?.limit ?? params?.limit ?? Math.max(items.length, 20));
+        const total = Number(rawMeta?.total ?? items.length);
+        const page = Number(rawMeta?.page ?? params?.page ?? 1);
+        const total_pages = Number(
+          rawMeta?.total_pages ?? Math.max(1, Math.ceil(total / Math.max(limit, 1))),
+        );
+        return {
+          data: items,
+          meta: { total, page, limit, total_pages },
+        };
+      }),
   getById: (id: string) =>
     apiClient
       .get(`/api/v1/orders/${id}`)

@@ -19,12 +19,21 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 
+export interface ServerPaginationProps {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}
+
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   pageSize?: number;
   emptyMessage?: string;
   onRowClick?: (row: TData) => void;
+  serverPagination?: ServerPaginationProps;
 }
 
 export function DataTable<TData, TValue>({
@@ -33,33 +42,73 @@ export function DataTable<TData, TValue>({
   pageSize = 15,
   emptyMessage = 'Không có dữ liệu phù hợp.',
   onRowClick,
+  serverPagination,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
+  const isServerPaginated = Boolean(serverPagination);
 
   const table = useReactTable({
     data,
     columns,
-    state: { sorting },
+    state: {
+      sorting,
+      ...(serverPagination
+        ? {
+            pagination: {
+              pageIndex: Math.max(0, serverPagination.page - 1),
+              pageSize: serverPagination.pageSize,
+            },
+          }
+        : {}),
+    },
     onSortingChange: setSorting,
     autoResetPageIndex: false,
+    manualPagination: isServerPaginated,
+    pageCount: serverPagination ? serverPagination.totalPages : undefined,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    initialState: {
-      pagination: { pageSize },
-    },
+    ...(isServerPaginated ? {} : { getPaginationRowModel: getPaginationRowModel() }),
+    initialState: isServerPaginated
+      ? undefined
+      : {
+          pagination: { pageSize },
+        },
   });
 
-  const pageCount = table.getPageCount();
-  const pageIndex = table.getState().pagination.pageIndex;
+  const clientPageCount = table.getPageCount();
+  const clientPageIndex = table.getState().pagination.pageIndex;
 
   useEffect(() => {
-    if (pageCount > 0 && pageIndex >= pageCount) {
-      table.setPageIndex(pageCount - 1);
-    } else if (pageCount === 0 && pageIndex !== 0) {
+    if (isServerPaginated) return;
+    if (clientPageCount > 0 && clientPageIndex >= clientPageCount) {
+      table.setPageIndex(clientPageCount - 1);
+    } else if (clientPageCount === 0 && clientPageIndex !== 0) {
       table.setPageIndex(0);
     }
-  }, [pageCount, pageIndex, table]);
+  }, [isServerPaginated, clientPageCount, clientPageIndex, table]);
+
+  const currentPage = serverPagination ? serverPagination.page : clientPageIndex + 1;
+  const totalPages = serverPagination ? serverPagination.totalPages : clientPageCount;
+  const totalRecords = serverPagination ? serverPagination.total : data.length;
+  const canPrevious = serverPagination ? serverPagination.page > 1 : table.getCanPreviousPage();
+  const canNext = serverPagination
+    ? serverPagination.page < serverPagination.totalPages
+    : table.getCanNextPage();
+  const handlePrevious = () => {
+    if (serverPagination) {
+      serverPagination.onPageChange(Math.max(1, serverPagination.page - 1));
+    } else {
+      table.previousPage();
+    }
+  };
+  const handleNext = () => {
+    if (serverPagination) {
+      serverPagination.onPageChange(Math.min(serverPagination.totalPages, serverPagination.page + 1));
+    } else {
+      table.nextPage();
+    }
+  };
+  const showPagination = isServerPaginated ? totalRecords > 0 : totalPages > 1;
 
   return (
     <div className="space-y-3">
@@ -116,32 +165,33 @@ export function DataTable<TData, TValue>({
         </Table>
       </div>
 
-      {table.getPageCount() > 1 && (
+      {showPagination && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <div>
-            Hiển thị trang {table.getState().pagination.pageIndex + 1} / {table.getPageCount()} (
-            {data.length} bản ghi)
+            Hiển thị trang {currentPage} / {totalPages} ({totalRecords} bản ghi)
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.previousPage()}
-              disabled={!table.getCanPreviousPage()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Trước
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.nextPage()}
-              disabled={!table.getCanNextPage()}
-            >
-              Sau
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+          {totalPages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrevious}
+                disabled={!canPrevious}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Trước
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNext}
+                disabled={!canNext}
+              >
+                Sau
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

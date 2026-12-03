@@ -269,12 +269,26 @@ export interface OrderOverrideRequest {
   reason: string;
 }
 
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PaginationMeta;
+}
+
 export interface OrdersQueryParams {
   status?: OrderStatus | 'ALL';
   start_date?: string;
   end_date?: string;
   sku_id?: string;
   search?: string;
+  page?: number;
+  limit?: number;
 }
 
 // --- Promotions & Simulation ---

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ColumnDef } from '@tanstack/react-table';
 import { AlertTriangle, Eye, Search, Wrench } from 'lucide-react';
 import { catalogApi, ordersApi } from '@/api/endpoints';
@@ -27,15 +27,21 @@ export function OrdersPage() {
   const [endDate, setEndDate] = useState('');
   const [skuId, setSkuId] = useState('ALL');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPage(1);
+  }, [status, startDate, endDate, skuId, search]);
 
   const { data: skus = [] } = useQuery({
     queryKey: ['skus'],
     queryFn: catalogApi.listSkus,
   });
 
-  const { data: orders = [], isLoading } = useQuery({
-    queryKey: ['orders', status, startDate, endDate, skuId, search],
+  const { data: ordersResponse, isLoading } = useQuery({
+    queryKey: ['orders', status, startDate, endDate, skuId, search, page, pageSize],
     queryFn: () =>
       ordersApi.list({
         status,
@@ -43,8 +49,19 @@ export function OrdersPage() {
         end_date: endDate || undefined,
         sku_id: skuId,
         search: search || undefined,
+        page,
+        limit: pageSize,
       }),
+    placeholderData: keepPreviousData,
   });
+
+  const orders = ordersResponse?.data ?? [];
+  const meta = ordersResponse?.meta ?? {
+    total: orders.length,
+    page,
+    limit: pageSize,
+    total_pages: 1,
+  };
 
   const zeroCogsCount = orders.filter((o) => o.has_zero_cogs).length;
 
@@ -270,6 +287,13 @@ export function OrdersPage() {
           data={orders}
           onRowClick={(row) => setSelectedOrderId(row.id)}
           emptyMessage="Không có đơn hàng nào khớp bộ lọc."
+          serverPagination={{
+            page: meta.page,
+            pageSize: meta.limit,
+            total: meta.total,
+            totalPages: meta.total_pages,
+            onPageChange: setPage,
+          }}
         />
       )}
 
